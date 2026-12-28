@@ -11,7 +11,10 @@ class VoxiMobileApp(App):
         self.voxi = Voxi()
         
         layout = BoxLayout(orientation='vertical', padding=30, spacing=20)
-        self.status_label = Label(text="Sag 'Hey Voxi' oder drück den Button", font_size='20sp')
+        self.status_label = Label(
+            text="Drück den Button und sprich einen Befehl - oder sag 'Hey Voxi' davor",
+            font_size='20sp',
+        )
         
         btn = Button(text="Voxi aktivieren", size_hint=(1, 0.4), background_color=(0.2, 0.6, 1, 1))
         btn.bind(on_release=self.start_voxi)
