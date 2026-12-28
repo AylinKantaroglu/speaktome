@@ -1,4 +1,6 @@
 import speech_recognition as sr
+import sounddevice as sd
+import numpy as np
 
 
 class SpeechRecognizer:
@@ -6,24 +8,31 @@ class SpeechRecognizer:
         # Der Recognizer ist das "Ohr"
         self.recognizer = sr.Recognizer()
         # Einstellungen für bessere Erkennung
-        self.recognizer.pause_threshold = 0.8 
+        self.recognizer.pause_threshold = 0.8
         self.recognizer.dynamic_energy_threshold = True
 
-    def listen_for_audio(self):
+    def listen_for_audio(self, duration=5, sample_rate=16000):
         """
-        Öffnet das Mikrofon und nimmt Audio auf.
+        Nimmt Audio über sounddevice auf (ohne PyAudio) und gibt
+        ein SpeechRecognition-AudioData-Objekt zurück.
         """
-        with sr.Microphone() as source:
-            print("Höre zu...")
-            # Passt sich an Umgebungsgeräusche an
-            self.recognizer.adjust_for_ambient_noise(source, duration=0.5)
-            try:
-                # Nimmt auf, bis eine Pause entsteht
-                audio = self.recognizer.listen(source, timeout=5, phrase_time_limit=10)
-                return audio
-            except sr.WaitTimeoutError:
-                print("Niemand hat etwas gesagt.")
-                return None
+        print("Höre zu...")
+        try:
+            # Nimmt 'duration' Sekunden als 16-Bit-Mono-Audio auf
+            recording = sd.rec(
+                int(duration * sample_rate),
+                samplerate=sample_rate,
+                channels=1,
+                dtype='int16'
+            )
+            sd.wait()  # Wartet, bis die Aufnahme fertig ist
+
+            # In das Format umwandeln, das SpeechRecognition erwartet
+            audio = sr.AudioData(recording.tobytes(), sample_rate, 2)
+            return audio
+        except Exception as e:
+            print(f"Fehler bei der Mikrofonaufnahme: {e}")
+            return None
 
     def convert_speech_to_text(self, audio):
         """
@@ -31,7 +40,7 @@ class SpeechRecognizer:
         """
         if audio is None:
             return ""
-            
+
         try:
             # Nutzt die Google Web API (kostenlos und ohne Key)
             text = self.recognizer.recognize_google(audio, language="de-DE")
